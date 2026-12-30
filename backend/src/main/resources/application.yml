@@ -1,0 +1,85 @@
+# ============================================================
+# 书香校园 · 正式版配置（MySQL）
+# 敏感信息全部走环境变量，不要把真实密码写进代码仓库。
+# 演示模式（H2 内存库零配置）：--spring.profiles.active=demo
+# ============================================================
+spring:
+  application:
+    name: secondhand-books
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:secondhand_books}?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:books}
+    password: ${DB_PASSWORD:change_me}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # 2 核 2G 云服务器：连接池不用大，100 人同时在线够用
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+  servlet:
+    multipart:
+      # 书籍图片上传：单张上限 10MB（前端和后端服务层还会再校验格式）
+      max-file-size: 10MB
+      max-request-size: 11MB
+  jpa:
+    hibernate:
+      # 正式版用 db/schema.sql 建表，这里只校验不自动改表
+      ddl-auto: validate
+    show-sql: false
+  mail:
+    # QQ 邮箱 SMTP：host smtp.qq.com，端口 465（SSL）
+    # username 是发件 QQ 邮箱，password 不是 QQ 密码，是 QQ 邮箱设置里生成的「授权码」
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:your_qq@qq.com}
+    password: ${MAIL_PASSWORD:your_smtp_auth_code}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
+    accept-count: 100
+
+app:
+  jwt:
+    # 至少 32 字符，正式部署必须用环境变量覆盖
+    secret: ${JWT_SECRET:dev-only-secret-please-change-in-production-2026}
+    expire-hours: 72
+  mail:
+    # true=演示模式：不真发邮件，验证码在接口响应里返回 demoCode 并打日志
+    # 正式部署设 MAIL_DEMO_MODE=false，走 QQ SMTP 真发
+    demo-mode: ${MAIL_DEMO_MODE:false}
+    from-name: 书香校园
+  verification-code:
+    expire-minutes: 5
+    resend-seconds: 60
+
+  admin:
+    # 管理员账号邮箱：后端启动时自动初始化该账号（初始密码只存 BCrypt 哈希，
+    # 明文由站长保管，首次登录后请立即在个人中心改密码）。
+    email: ${ADMIN_EMAIL:uaena@qq.com}
+
+  oss:
+    # 阿里云 OSS 图片存储：全部走环境变量，绝不要把真实 AccessKey 写进代码/仓库。
+    # 开通步骤见 README「阿里云 OSS 图片上传」一节。
+    # 四项都配齐才算启用；未配置时上传接口返回 503 明确提示，
+    # 前端发布页会标注并走本地演示兜底（图片只存浏览器，不进数据库）。
+    endpoint: ${OSS_ENDPOINT:}
+    bucket: ${OSS_BUCKET:}
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+    # 可选：自定义域名/CDN 前缀（如 https://img.example.com），不填用 Bucket 默认域名
+    public-base-url: ${OSS_PUBLIC_BASE_URL:}
+    # 对象 key 前缀
+    key-prefix: ${OSS_KEY_PREFIX:books/}
+    # 头像对象 key 前缀
+    avatar-key-prefix: ${OSS_AVATAR_KEY_PREFIX:avatars/}

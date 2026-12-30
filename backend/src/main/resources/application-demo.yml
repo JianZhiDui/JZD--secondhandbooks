@@ -1,0 +1,19 @@
+# 演示模式：H2 内存库 + 验证码不真发邮件（响应里返回 demoCode）
+# 启动：mvn spring-boot:run -Dspring-boot.run.profiles=demo
+spring:
+  datasource:
+    url: jdbc:h2:mem:books;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+app:
+  mail:
+    demo-mode: true

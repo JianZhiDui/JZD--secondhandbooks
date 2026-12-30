@@ -16,9 +16,13 @@ public class JwtService {
     private final SecretKey key;
     private final long expireMillis;
 
-    public JwtService(@Value("${app.jwt.secret}") String secret,
+    public JwtService(@Value("${app.jwt.secret:}") String secret,
                       @Value("${app.jwt.expire-hours:72}") long expireHours) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        // JWT_SECRET 未注入或太短时用内置演示默认值，保证 Altare 只注入 MYSQL_* 也能启动；
+        // 正式部署仍应注入随机长 JWT_SECRET，改后旧令牌失效需重新登录。
+        String effective = (secret == null || secret.trim().length() < 32)
+                ? "dev-only-secret-please-change-in-production-2026" : secret.trim();
+        this.key = Keys.hmacShaKeyFor(effective.getBytes(StandardCharsets.UTF_8));
         this.expireMillis = expireHours * 3600_000L;
     }
 
